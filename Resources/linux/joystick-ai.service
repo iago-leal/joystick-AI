@@ -1,5 +1,10 @@
 [Unit]
 Description=Joystick AI: o controle como mouse e teclado
+PartOf=graphical-session.target
+After=graphical-session.target
 
 [Service]
 ExecStart=%h/.local/bin/joystick-ai
+
+[Install]
+WantedBy=graphical-session.target
