@@ -43,6 +43,7 @@ public enum OmarchyDefaults {
 
     private static var baseLayer: [ButtonID: TriggerAction] {
         var layer = ShortcutDefaults.config.layers[nil] ?? [:]
+        layer[.triangle] = chord(KeyChord.space, [])
         // Menu do Omarchy.
         layer[.create] = chord(KeyChord.space, [.command])
         // Começa e encerra o ditado do Superwhisper.

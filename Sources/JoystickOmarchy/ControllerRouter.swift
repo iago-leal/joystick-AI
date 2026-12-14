@@ -18,6 +18,7 @@ final class ControllerRouter {
     private var scroll: ScrollMapper
     private var scrollAxis = ScrollAxisLock()
     private var clicks: ClickStateMachine
+    private var windowLayer = WindowLayer()
     private var timer: DispatchSourceTimer?
     private var lastTickNs: UInt64 = 0
 
@@ -52,6 +53,7 @@ final class ControllerRouter {
 
     /// Solta tudo e para; usado na desconexão do controle ativo e no encerramento.
     func releaseAll() {
+        windowLayer = WindowLayer()
         shortcuts.releaseAll()
         clicks.releaseAll().forEach(pointer.post)
         _ = engine.setLeftStick(x: 0, y: 0, pressed: [])
@@ -96,10 +98,24 @@ final class ControllerRouter {
 
     private func deliver(_ button: ButtonID, pressed: Bool, from key: ObjectIdentifier, time: UInt64) {
         guard pressed ? registry.press(button, from: key) : registry.release(button, from: key) else { return }
+        switch windowLayer.handle(button, pressed: pressed, timeNs: time) {
+        case .pass: break
+        case .consumed: return
+        case .window(let action): return Hyprland.perform(action)
+        case .rightClick: return rightClick(time)
+        }
         let action = pressed ? clicks.press(button, at: Self.anyPoint, timeNs: time)
             : clicks.release(button, at: Self.anyPoint, timeNs: time)
         if let action { pointer.post(action) }
         shortcuts.handle(button, pressed: pressed)
+    }
+
+    private func rightClick(_ time: UInt64) {
+        clicks.press(.r2, at: Self.anyPoint, timeNs: time).map(pointer.post)
+        // Um clique de duração zero pode ser descartado pelo filtro de botões do sistema.
+        queue.asyncAfter(deadline: .now() + .milliseconds(20)) { [weak self] in
+            self?.clicks.release(.r2, at: Self.anyPoint, timeNs: time).map { self?.pointer.post($0) }
+        }
     }
 
     /// Devolve `true` quando a borda deve ser entregue agora; o soltar fica retido até a janela vencer.

@@ -23,6 +23,8 @@ import Testing
         }
         #expect(action(.cross) == .chord(KeyChord(KeyChord.returnKey), repeats: false))
         #expect(action(.dpadUp) == .chord(KeyChord(KeyChord.upArrow), repeats: true))
+        #expect(action(.triangle) == .chord(KeyChord(KeyChord.space), repeats: false))
+        #expect(action(.triangle, .l1) == .chord(KeyChord(KeyChord.tab, [.shift]), repeats: false))
         #expect(action(.r3) == .chord(KeyChord(KeyChord.space, [.option]), repeats: false))
         #expect(action(.create) == .chord(KeyChord(KeyChord.space, [.command]), repeats: false))
         #expect(action(.ps) == .openPalette)

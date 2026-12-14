@@ -23,6 +23,17 @@ enum Hyprland {
         }
     }
 
+    /// Os mesmos comandos dos gestos de quatro dedos; ao mudar de workspace, a tela acompanha a janela.
+    static func perform(_ action: WindowLayer.Action) {
+        let call = switch action {
+        case .fullscreen: "fullscreen({ mode = \"fullscreen\", action = \"set\" })"
+        case .restore: "fullscreen({ mode = \"fullscreen\", action = \"unset\" })"
+        case .moveToLeftWorkspace: "move({ workspace = \"r-1\" })"
+        case .moveToRightWorkspace: "move({ workspace = \"r+1\" })"
+        }
+        queue.async { eval("hl.dispatch(hl.dsp.window.\(call))") }
+    }
+
     private static func eval(_ code: String) {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
