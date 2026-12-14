@@ -34,6 +34,17 @@ enum Hyprland {
         queue.async { eval("hl.dispatch(hl.dsp.window.\(call))") }
     }
 
+    /// Abre o editor fora do serviço, para ele continuar aberto se o app for desligado.
+    static func openEditor() {
+        queue.async {
+            let process = Process()
+            process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
+            process.arguments = ["systemd-run", "--user", "--collect", "--quiet",
+                                 FileManager.default.homeDirectoryForCurrentUser.path + "/.local/bin/joystick-ai-editor"]
+            do { try process.run(); process.waitUntilExit() } catch { warn("não foi possível abrir o editor de atalhos") }
+        }
+    }
+
     private static func eval(_ code: String) {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/env")

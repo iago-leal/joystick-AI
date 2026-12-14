@@ -11,6 +11,8 @@ final class ConfigStore {
     var onApply: ((ShortcutsDocument) -> Void)?
     /// Chamado quando o arquivo muda por fora, inclusive para um conteúdo com erro.
     var onExternalChange: (() -> Void)?
+    /// Chamado a cada mudança dos atalhos vigentes ou do erro do arquivo, venha de onde vier.
+    var onChange: (() -> Void)?
 
     private let url: URL
     private let queue: DispatchQueue
@@ -32,6 +34,7 @@ final class ConfigStore {
             current = document
             invalid = nil
             onApply?(document)
+            onChange?()
             watch()
             return .saved
         case .needsBackupConfirmation(let line): return .needsBackupConfirmation(line: line)
@@ -71,5 +74,6 @@ final class ConfigStore {
             onApply?(current)
         }
         onExternalChange?()
+        onChange?()
     }
 }

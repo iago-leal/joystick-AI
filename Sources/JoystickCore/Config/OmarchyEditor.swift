@@ -412,9 +412,7 @@ public final class OmarchyEditor {
             }
         case .text(let text, let pressEnter)?:
             panel.text = .init(text: text, pressEnter: pressEnter)
-        case .openPalette?:
-            panel.note = "A paleta de comandos ainda não existe no Omarchy; por enquanto este botão não faz nada."
-        case .some(.none): break
+        case .openPalette?, .some(.none): break
         case nil:
             if layer != nil {
                 let action = config.resolvedAction(for: button, in: layer).action
@@ -429,7 +427,7 @@ public final class OmarchyEditor {
             .init(label: item.label, text: item.text, pressEnter: item.pressEnter,
                   problems: issues.filter { $0.target == .paletteItem(index) }.map { Self.message($0.rule) })
         }, limit: ShortcutsDocument.paletteItemLimit.upperBound,
-        note: "A paleta ainda não abre no Omarchy. Os itens já ficam gravados para quando ela chegar.")
+        note: "“\(PaletteMachine.editorEntryTitle)” fica sempre no fim da lista.")
     }
 
     private func options(_ selected: Set<KeyModifier>) -> [EditorPage.Option] {

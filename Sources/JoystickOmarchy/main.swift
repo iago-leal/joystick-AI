@@ -24,7 +24,10 @@ do {
 Hyprland.configureDevices()
 
 let shortcuts = ShortcutRunner(queue: queue, keyboard: keyboard, config: config.shortcuts.shortcuts)
-let controller = ControllerRouter(queue: queue, pointer: pointer, shortcuts: shortcuts, settings: config.settings)
+let palette = PaletteRunner(queue: queue, keyboard: keyboard, items: config.shortcuts.palette)
+shortcuts.onOpenPalette = palette.open
+palette.onOpenEditor = Hyprland.openEditor
+let controller = ControllerRouter(queue: queue, pointer: pointer, shortcuts: shortcuts, palette: palette, settings: config.settings)
 let monitor = GamepadMonitor(queue: queue)
 monitor.onFound = { gamepad in
     let path = gamepad.path
@@ -33,8 +36,16 @@ monitor.onFound = { gamepad in
 
 let editorQueue = DispatchQueue(label: "editor")
 let store = ConfigStore(url: ConfigLoader.defaultURL, loaded: config, queue: editorQueue)
-store.onApply = { document in queue.async { shortcuts.apply(document.shortcuts) } }
+store.onApply = { document in
+    queue.async {
+        palette.apply(items: document.palette)
+        shortcuts.apply(document.shortcuts)
+    }
+}
 let editorServer = EditorServer(queue: editorQueue, input: queue, store: store, controller: controller)
+let shellServer = ShellServer(queue: editorQueue, input: queue, store: store, controller: controller)
+palette.onRender = { snapshot in editorQueue.async { shellServer.show(snapshot) } }
+controller.onControllersChange = { editorQueue.async { shellServer.refreshController() } }
 
 let signals = [SIGTERM, SIGINT, SIGHUP].map { number in
     signal(number, SIG_IGN)
@@ -43,7 +54,8 @@ let signals = [SIGTERM, SIGINT, SIGHUP].map { number in
         controller.releaseAll()
         pointer.close()
         keyboard.close()
-        unlink(EditorServer.path)
+        editorServer.socket.remove()
+        shellServer.remove()
         exit(0)
     }
     source.resume()
@@ -54,6 +66,7 @@ queue.async { monitor.start() }
 editorQueue.async {
     store.watch()
     editorServer.start()
+    shellServer.start()
 }
 say("joystick-ai pronto; aguardando o controle")
 dispatchMain()

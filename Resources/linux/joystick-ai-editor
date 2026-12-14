@@ -23,13 +23,19 @@ APP_ID = "joystick-ai-editor"
 PAGES = Path(os.environ.get("JOYSTICK_AI_EDITOR", Path.home() / ".local/share/joystick-ai/editor")).resolve()
 SOCKET = f"{GLib.get_user_runtime_dir()}/joystick-ai.sock"
 THEME = Path.home() / ".local/state/omarchy/current/theme/colors.toml"
-DAEMON = Path.home() / ".local/bin/joystick-ai"
 
 
 # Lado a lado com outras janelas, a figura ficaria ilegível. A regra vale até o Hyprland recarregar; por isso vai a cada
 # abertura, e o nome evita repeti-la.
 WINDOW_RULE = (f'hl.window_rule({{ name = "{APP_ID}", match = {{ class = "^{APP_ID}$" }}, float = true, center = true, '
                'size = { "(monitor_w*0.96)", "(monitor_h*0.9)" } })')
+
+
+def hyprctl(code):
+    try:
+        subprocess.run(["hyprctl", "eval", code], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=2)
+    except (OSError, subprocess.TimeoutExpired):
+        pass
 
 
 def theme():
@@ -66,6 +72,7 @@ class Editor(Gtk.Application):
     def do_activate(self):
         if self.window:
             self.window.present()
+            hyprctl(f'hl.dispatch(hl.dsp.focus({{ window = "class:^{APP_ID}$" }}))')
             return
         self.colors = theme()
         Gtk.Settings.get_default().set_property("gtk-application-prefer-dark-theme", self.colors["mode"] != "light")
@@ -87,10 +94,7 @@ class Editor(Gtk.Application):
         self.view.connect("web-process-terminated", lambda *_: self.quit())
         self.view.load_uri("joystick-ai://editor/index.html")
 
-        try:
-            subprocess.run(["hyprctl", "eval", WINDOW_RULE], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=2)
-        except (OSError, subprocess.TimeoutExpired):
-            pass
+        hyprctl(WINDOW_RULE)
         self.window = Gtk.ApplicationWindow(application=self, title="Joystick AI")
         self.window.set_default_size(1240, 740)
         self.window.add(self.view)
@@ -133,7 +137,7 @@ class Editor(Gtk.Application):
             self.ready = True
             self.connect_daemon()
         elif message.get("start"):
-            subprocess.Popen(["systemd-run", "--user", "--unit=joystick-ai", "--collect", str(DAEMON)],
+            subprocess.Popen(["systemctl", "--user", "start", "joystick-ai"],
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         elif self.connection:
             try:

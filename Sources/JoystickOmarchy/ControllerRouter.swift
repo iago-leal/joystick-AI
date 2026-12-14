@@ -9,6 +9,7 @@ final class ControllerRouter {
     private let queue: DispatchQueue
     private let pointer: VirtualPointer
     private let shortcuts: ShortcutRunner
+    private let palette: PaletteRunner
     private let settings: PointerSettings
     private var registry = ActiveControllerRegistry<ObjectIdentifier>()
     /// Filtro de rajadas do DualShock 4 (`BUG-20260922-33HN`), por controle.
@@ -22,6 +23,8 @@ final class ControllerRouter {
     private var timer: DispatchSourceTimer?
     /// Com a identificação ligada, os botões vão ao editor em vez de agir.
     private var onIdentify: ((ButtonID) -> Void)?
+    /// Chamado quando um controle entra ou sai.
+    var onControllersChange: (() -> Void)?
     private var lastTickNs: UInt64 = 0
 
     /// Maior intervalo aceito entre ticks, para que um atraso do sistema não vire salto do cursor.
@@ -29,10 +32,12 @@ final class ControllerRouter {
     /// O duplo clique é reconhecido pelos aplicativos no Linux; a posição só alimenta a contagem do núcleo.
     private static let anyPoint = ScreenPoint(x: 0, y: 0)
 
-    init(queue: DispatchQueue, pointer: VirtualPointer, shortcuts: ShortcutRunner, settings: PointerSettings) {
+    init(queue: DispatchQueue, pointer: VirtualPointer, shortcuts: ShortcutRunner, palette: PaletteRunner,
+         settings: PointerSettings) {
         self.queue = queue
         self.pointer = pointer
         self.shortcuts = shortcuts
+        self.palette = palette
         self.settings = settings
         engine = PointerMotionEngine(settings: settings)
         scroll = ScrollMapper(unit: .pixel, settings: settings)
@@ -46,6 +51,7 @@ final class ControllerRouter {
         _ = registry.connect(key: key, info: gamepad.info, accepted: true)
         say("conectado: \(gamepad.info.name) (\(gamepad.info.model.rawValue), \(gamepad.info.connection.rawValue))"
             + (registry.isActive(key) ? "" : ", na fila"))
+        onControllersChange?()
         gamepad.onChange = { [weak self] change, time in self?.handle(change, from: key, time: time) }
         gamepad.onGone = { [weak self] in
             self?.detach(key)
@@ -56,6 +62,7 @@ final class ControllerRouter {
     /// Liga ou desliga a identificação pelo editor; os cliques continuam funcionando, para operar a janela.
     func setIdentification(_ handler: ((ButtonID) -> Void)?) {
         if (handler == nil) != (onIdentify == nil) { shortcuts.releaseAll() }
+        if handler != nil { palette.close(.identify) }
         onIdentify = handler
     }
 
@@ -79,13 +86,18 @@ final class ControllerRouter {
 
     private func detach(_ key: ObjectIdentifier) {
         let outcome = registry.disconnect(key: key)
-        if outcome.wasActive { releaseAll() }
+        if outcome.wasActive {
+            palette.close(.disconnected)
+            releaseAll()
+        }
         gamepads[key] = nil
         debouncers[key] = nil
+        onControllersChange?()
         say("desconectado: \(outcome.removed?.name ?? "controle")" + (outcome.promoted.map { "; ativo: \($0.name)" } ?? ""))
     }
 
     private func handle(_ change: Gamepad.Change, from key: ObjectIdentifier, time: UInt64) {
+        if registry.isActive(key) { palette.noteActivity() }
         switch change {
         case .button(let button, let pressed):
             if let model = registry.info(for: key)?.model, ButtonDebouncer.applies(to: button, model: model),
@@ -113,6 +125,11 @@ final class ControllerRouter {
         guard pressed ? registry.press(button, from: key) : registry.release(button, from: key) else { return }
         if let onIdentify, !ShortcutConfig.pointerButtons.contains(button) {
             if pressed { onIdentify(button) }
+            return
+        }
+        // Os botões de clique continuam no mouse, mesmo com a paleta aberta.
+        if palette.isOpen, !ShortcutConfig.pointerButtons.contains(button) {
+            palette.handle(button, pressed: pressed)
             return
         }
         switch windowLayer.handle(button, pressed: pressed, timeNs: time) {
