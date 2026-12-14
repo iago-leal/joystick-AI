@@ -174,7 +174,8 @@ public enum KeyCatalog {
 
     /// Acorde legível, com os modificadores na ordem do macOS (⌃ ⌥ ⇧ ⌘) antes da tecla. Acorde que casa um sinal
     /// composto mostra o sinal sem o modificador implícito (`005-sinais-matematicos` D-02): ⇧⌘= aparece como ⌘+.
-    public static func display(_ chord: KeyChord) -> String {
+    public static func display(_ chord: KeyChord, naming: KeyNaming = .mac) -> String {
+        if naming == .omarchy { return naming.display(chord) }
         if let composed = composedKey(matching: chord) {
             return symbols(chord.modifiers.subtracting([composed.modifier])) + composed.display
         }

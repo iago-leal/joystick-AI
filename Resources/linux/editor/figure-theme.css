@@ -1,0 +1,22 @@
+/* Ajustes da figura no Omarchy: cores do tema no lugar das do macOS. Carregada dentro do iframe, depois de figure.css. */
+body { color: var(--foreground); font-family: "Cantarell", "Noto Sans", sans-serif; }
+.frame { fill: transparent; }
+.body { fill: var(--surface); stroke: var(--muted); }
+.body-detail { stroke: var(--muted); }
+.button .shape { fill: var(--raised); }
+.button .label { fill: var(--foreground); }
+.button .guide { stroke: var(--muted); }
+.balloon { background: var(--surface); border-width: 3px; border-radius: 6px; padding: 4px 8px; }
+.balloon .summary { font-size: 21px; }
+.is-fixed .shape, .is-modifier .shape, .balloon.is-fixed, .balloon.is-modifier { fill: var(--raised); background: var(--raised); }
+.is-problem .shape { fill: var(--raised); stroke: var(--red); }
+.balloon.is-problem { background: var(--surface); border-color: var(--red); }
+.is-selected .shape { stroke: var(--accent); }
+.balloon.is-selected { border-color: var(--accent); }
+.button .label.symbol-triangle { fill: var(--green); }
+.button .label.symbol-circle { fill: var(--red); }
+.button .label.symbol-cross { fill: var(--blue); }
+.button .label.symbol-square { fill: var(--magenta); }
+/* «− Create» e «+ Options» são mais largos que os rótulos do Mac; afastam-se de L1 e R1. */
+.button[data-button="create"] .label { font-size: 15px; transform: translateX(10px); }
+.button[data-button="options"] .label { font-size: 15px; transform: translateX(-10px); }

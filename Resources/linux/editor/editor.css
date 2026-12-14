@@ -1,0 +1,72 @@
+/* Pensado para o ponteiro do controle, a distância: texto grande e alvos de ao menos 44 px. */
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font: 17px/1.4 "JetBrainsMono Nerd Font", monospace;
+  -webkit-user-select: none;
+  cursor: default;
+}
+#app { height: 100%; display: flex; flex-direction: column; gap: 12px; padding: 16px 20px; }
+#offline { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; font-size: 20px; }
+
+header, footer { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.status { margin-left: auto; display: flex; align-items: center; gap: 16px; }
+#charge { color: var(--quiet); }
+#charge.low { color: var(--red); font-weight: 700; }
+
+button {
+  min-height: 44px; min-width: 44px; padding: 0 14px;
+  font: inherit; color: var(--foreground);
+  background: var(--surface); border: 2px solid transparent; border-radius: 6px;
+}
+button:hover:not(:disabled) { border-color: var(--muted); }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button:disabled { opacity: 0.45; }
+button.selected, button.primary:not(:disabled) { background: var(--accent); color: var(--background); font-weight: 700; }
+button.toggle::before { content: "○ "; }
+button.toggle.on { border-color: var(--accent); }
+button.toggle.on::before { content: "● "; color: var(--accent); }
+
+#notices { display: flex; flex-direction: column; gap: 8px; }
+.notice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 14px; background: var(--surface); border: 2px solid var(--yellow); border-radius: 6px; }
+.notice.error { border-color: var(--red); }
+.notice span { flex: 1 1 300px; }
+
+main { flex: 1; min-height: 0; display: flex; gap: 20px; }
+#figure-box { flex: 0 0 auto; overflow: hidden; }
+#figure { width: 830px; height: 620px; border: 0; transform-origin: 0 0; background: transparent; }
+#panel { flex: 1; min-width: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 4px; }
+#panel h1 { margin: 0; font-size: 24px; line-height: 1.2; }
+#panel h2 { margin: 6px 0 0; font-size: 17px; }
+#panel p { margin: 0; }
+.quiet { color: var(--quiet); }
+.problem { color: var(--red); font-weight: 700; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.chord { font-size: 24px; font-weight: 700; }
+input[type="text"] {
+  width: 100%; min-height: 48px; padding: 0 14px; font: inherit; color: var(--foreground);
+  background: var(--surface); border: 2px solid var(--muted); border-radius: 6px; -webkit-user-select: text;
+}
+#palette { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 4px; }
+#palette p { margin: 0; }
+.item { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 4px; border: 2px solid transparent; border-radius: 6px; }
+.item.bad { border-color: var(--red); }
+.item.over { border-color: var(--accent); }
+.item .grip { color: var(--quiet); padding: 0 4px; cursor: grab; }
+.item .number { width: 2ch; text-align: right; color: var(--quiet); }
+.item input.label { flex: 1 1 140px; width: 0; }
+.item input.text { flex: 3 1 260px; width: 0; }
+.item .problem { flex-basis: 100%; }
+
+footer .right { margin-left: auto; }
+
+/* Janela lado a lado com outra: a figura fica em cima e tudo rola junto. */
+body.narrow { overflow-y: auto; }
+body.narrow #app { height: auto; min-height: 100%; }
+body.narrow main { flex-direction: column; }
+body.narrow #panel, body.narrow #palette { overflow: visible; }
+body.narrow footer { position: sticky; bottom: 0; padding: 10px 0; background: var(--background); }

@@ -65,6 +65,24 @@ final class Gamepad {
 
     func start() { source.resume() }
 
+    /// Carga informada pelo driver em `/sys`; `nil` se ele não a informa.
+    var charge: ControllerCharge? {
+        let node = path.split(separator: "/").last.map(String.init) ?? ""
+        let folder = "/sys/class/input/\(node)/device/device/power_supply"
+        guard let name = try? FileManager.default.contentsOfDirectory(atPath: folder).first else { return nil }
+        func value(_ file: String) -> String? {
+            (try? String(contentsOfFile: "\(folder)/\(name)/\(file)", encoding: .utf8))?.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        guard let percent = value("capacity").flatMap(Double.init) else { return nil }
+        let state: ControllerChargeState = switch value("status") {
+        case "Charging": .charging
+        case "Full": .full
+        case "Discharging", "Not charging": .discharging
+        default: .unknown
+        }
+        return ControllerCharge(level: percent / 100, state: state)
+    }
+
     private func finish() {
         guard !finished else { return }
         finished = true

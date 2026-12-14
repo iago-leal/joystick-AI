@@ -24,6 +24,12 @@ final class ShortcutRunner {
         perform(pressed ? mapper.press(button) : mapper.release(button))
     }
 
+    /// Troca os atalhos; o que estiver pressionado é solto antes.
+    func apply(_ config: ShortcutConfig) {
+        releaseAll()
+        mapper = ShortcutMapper(config: config)
+    }
+
     func releaseAll() { perform(mapper.releaseAll()) }
 
     private func perform(_ actions: [ShortcutAction]) {

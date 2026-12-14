@@ -20,6 +20,8 @@ final class ControllerRouter {
     private var clicks: ClickStateMachine
     private var windowLayer = WindowLayer()
     private var timer: DispatchSourceTimer?
+    /// Com a identificação ligada, os botões vão ao editor em vez de agir.
+    private var onIdentify: ((ButtonID) -> Void)?
     private var lastTickNs: UInt64 = 0
 
     /// Maior intervalo aceito entre ticks, para que um atraso do sistema não vire salto do cursor.
@@ -49,6 +51,17 @@ final class ControllerRouter {
             self?.detach(key)
             onGone()
         }
+    }
+
+    /// Liga ou desliga a identificação pelo editor; os cliques continuam funcionando, para operar a janela.
+    func setIdentification(_ handler: ((ButtonID) -> Void)?) {
+        if (handler == nil) != (onIdentify == nil) { shortcuts.releaseAll() }
+        onIdentify = handler
+    }
+
+    var status: (model: ControllerModel?, charge: ChargeDisplay) {
+        let active = gamepads.first { registry.isActive($0.key) }?.value
+        return (active?.info.model, .decide(hasActiveController: active != nil, charge: active?.charge))
     }
 
     /// Solta tudo e para; usado na desconexão do controle ativo e no encerramento.
@@ -98,6 +111,10 @@ final class ControllerRouter {
 
     private func deliver(_ button: ButtonID, pressed: Bool, from key: ObjectIdentifier, time: UInt64) {
         guard pressed ? registry.press(button, from: key) : registry.release(button, from: key) else { return }
+        if let onIdentify, !ShortcutConfig.pointerButtons.contains(button) {
+            if pressed { onIdentify(button) }
+            return
+        }
         switch windowLayer.handle(button, pressed: pressed, timeNs: time) {
         case .pass: break
         case .consumed: return

@@ -31,6 +31,11 @@ monitor.onFound = { gamepad in
     controller.attach(gamepad) { monitor.forget(path) }
 }
 
+let editorQueue = DispatchQueue(label: "editor")
+let store = ConfigStore(url: ConfigLoader.defaultURL, loaded: config, queue: editorQueue)
+store.onApply = { document in queue.async { shortcuts.apply(document.shortcuts) } }
+let editorServer = EditorServer(queue: editorQueue, input: queue, store: store, controller: controller)
+
 let signals = [SIGTERM, SIGINT, SIGHUP].map { number in
     signal(number, SIG_IGN)
     let source = DispatchSource.makeSignalSource(signal: number, queue: queue)
@@ -38,6 +43,7 @@ let signals = [SIGTERM, SIGINT, SIGHUP].map { number in
         controller.releaseAll()
         pointer.close()
         keyboard.close()
+        unlink(EditorServer.path)
         exit(0)
     }
     source.resume()
@@ -45,5 +51,9 @@ let signals = [SIGTERM, SIGINT, SIGHUP].map { number in
 }
 
 queue.async { monitor.start() }
+editorQueue.async {
+    store.watch()
+    editorServer.start()
+}
 say("joystick-ai pronto; aguardando o controle")
 dispatchMain()

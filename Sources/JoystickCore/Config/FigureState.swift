@@ -25,7 +25,8 @@ public struct FigureState: Codable, Equatable, Sendable {
 
     /// Deriva o estado da configuração do rascunho, da camada e do botão selecionados, dos problemas do rascunho e do
     /// modelo do controle ativo. Com o Ipega, o touchpad segue `fixed`, mas resume que o controle não o tem.
-    public init(config: ShortcutConfig, layer: ButtonID?, selected: ButtonID?, issues: [EditorIssue], model: ControllerModel? = nil) {
+    public init(config: ShortcutConfig, layer: ButtonID?, selected: ButtonID?, issues: [EditorIssue], model: ControllerModel? = nil,
+                naming: KeyNaming = .mac) {
         let model = model ?? .dualSense
         self.layer = layer?.rawValue ?? "base"
         controller = model.rawValue
@@ -41,9 +42,9 @@ public struct FigureState: Codable, Equatable, Sendable {
             }
             return FigureButton(
                 id: button.rawValue,
-                label: button.displayName,
+                label: naming.label(of: button),
                 summary: model == .ipega && button == .touchpadClick
-                    ? Self.absentSummary : ActionSummary.text(for: button, layer: layer, in: config),
+                    ? Self.absentSummary : ActionSummary.text(for: button, layer: layer, in: config, naming: naming),
                 kind: kind,
                 problem: Self.hasIssue(button, in: layer, issues: issues),
                 selected: button == selected)
