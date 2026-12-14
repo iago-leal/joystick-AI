@@ -60,7 +60,7 @@ public enum RemoteKeyboardMessage {
             case "bye": return .bye
             case "prefs":
                 guard let raw = object["lang"] as? String, let language = SuggestionLanguage(rawValue: raw),
-                      let visible = object["visible"] as? NSNumber, CFGetTypeID(visible) == CFBooleanGetTypeID()
+                      let visible = object["visible"] as? NSNumber, visible.isJSONBoolean
                 else { return nil }
                 return .prefs(language: language, visible: visible.boolValue)
             case "pick":
@@ -105,14 +105,14 @@ public enum RemoteKeyboardMessage {
 
         /// Número JSON finito; recusa booleanos e textos, mas aceita inteiro e fração.
         private static func number(_ value: Any?) -> Double? {
-            guard let raw = value as? NSNumber, CFGetTypeID(raw) != CFBooleanGetTypeID() else { return nil }
+            guard let raw = value as? NSNumber, !raw.isJSONBoolean else { return nil }
             let double = raw.doubleValue
             return double.isFinite ? double : nil
         }
 
         /// Inteiro JSON exato; recusa booleanos, frações e textos.
         private static func integer(_ value: Any?) -> Int? {
-            guard let number = value as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID() else { return nil }
+            guard let number = value as? NSNumber, !number.isJSONBoolean else { return nil }
             let double = number.doubleValue
             guard double == double.rounded(), abs(double) < 1e9 else { return nil }
             return Int(double)

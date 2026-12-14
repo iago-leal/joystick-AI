@@ -129,8 +129,29 @@ public enum ConfigLoader {
                 return (line(atOffset: offset, in: data), message)
             }
         }
+        #if !canImport(Darwin)
+        if let located = describeWithSerialization(data) { return located }
+        #endif
         return (line(fromDescription: message), message)
     }
+
+    #if !canImport(Darwin)
+    /// No Linux, o `JSONDecoder` não diz onde está o erro; o `JSONSerialization` dá o deslocamento em bytes na descrição.
+    private static func describeWithSerialization(_ data: Data) -> (line: Int?, message: String)? {
+        do {
+            _ = try JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed])
+            return nil
+        } catch {
+            guard let message = (error as NSError).userInfo[NSDebugDescriptionErrorKey] as? String else { return nil }
+            if let range = message.range(of: #"character (\d+)"#, options: .regularExpression),
+               let offset = Int(message[range].dropFirst("character ".count)) {
+                return (line(atOffset: offset, in: data), message)
+            }
+            let endOfFile = message.contains("end of file")
+            return (endOfFile ? line(atOffset: data.count, in: data) : nil, message)
+        }
+    }
+    #endif
 
     public static func line(fromDescription description: String) -> Int? {
         guard let range = description.range(of: #"line (\d+)"#, options: .regularExpression) else { return nil }

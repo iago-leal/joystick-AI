@@ -12,25 +12,34 @@ let testLinkerFlags: [LinkerSetting] = hasCLTTesting
                      "-Xlinker", "-rpath", "-Xlinker", cltDeveloperLib])]
     : []
 
+// O app depende de AppKit, GameController e IOKit; fora do macOS ficam só o núcleo, os testes e o poc-tools.
+#if os(macOS)
+let macOSProducts: [Product] = [.executable(name: "JoystickAIPoC", targets: ["JoystickAIPoC"])]
+let macOSTargets: [Target] = [
+    // App agente com os adaptadores de plataforma; modo Swift 5, isolamento por filas explícitas (D-22).
+    .executableTarget(
+        name: "JoystickAIPoC",
+        dependencies: ["JoystickCore"],
+        swiftSettings: [.swiftLanguageMode(.v5)]
+    ),
+]
+#else
+let macOSProducts: [Product] = []
+let macOSTargets: [Target] = []
+#endif
+
 let package = Package(
     name: "JoystickAI",
     platforms: [.macOS(.v13)],
     products: [
         .library(name: "JoystickCore", targets: ["JoystickCore"]),
-        .executable(name: "JoystickAIPoC", targets: ["JoystickAIPoC"]),
         .executable(name: "poc-tools", targets: ["poc-tools"]),
-    ],
+    ] + macOSProducts,
     targets: [
         // Lógica pura e testável, só Foundation (D-03).
         .target(
             name: "JoystickCore",
             swiftSettings: [.swiftLanguageMode(.v6)]
-        ),
-        // App agente com os adaptadores de plataforma; modo Swift 5, isolamento por filas explícitas (D-22).
-        .executableTarget(
-            name: "JoystickAIPoC",
-            dependencies: ["JoystickCore"],
-            swiftSettings: [.swiftLanguageMode(.v5)]
         ),
         // Utilitário de análise do log e dos resultados da tela de alvos (RF-25).
         .executableTarget(
@@ -44,5 +53,5 @@ let package = Package(
             swiftSettings: [.swiftLanguageMode(.v6)] + testSwiftFlags,
             linkerSettings: testLinkerFlags
         ),
-    ]
+    ] + macOSTargets
 )
