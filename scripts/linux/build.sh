@@ -18,5 +18,9 @@ BARRA="$HOME/.config/omarchy/plugins/iagoleal.joystick-ai"
 install -d "$BARRA/i18n"
 install -m644 "$RECURSOS"/linux/barra/*.qml "$RECURSOS"/linux/barra/manifest.json "$BARRA/"
 install -m644 "$RECURSOS"/linux/barra/i18n/* "$BARRA/i18n/"
+# A IA altera os atalhos por aqui; o Claude abre o servidor junto com a conversa e o fecha no fim.
+if command -v claude >/dev/null && ! claude mcp get joystick-ai >/dev/null 2>&1; then
+    claude mcp add --scope user joystick-ai -- "$HOME/.local/bin/joystick-ai" mcp
+fi
 echo "ícone na barra (só na primeira vez): omarchy bar put iagoleal.joystick-ai --section right"
 echo "instalado em ~/.local/bin/joystick-ai; o editor aparece no menu como Joystick AI"

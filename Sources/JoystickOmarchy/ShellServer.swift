@@ -4,6 +4,8 @@ import JoystickCore
 /// Publica o `ShellStatus` para o plugin da barra, que mostra o ícone e desenha a paleta. Só envia: a barra não manda
 /// nada ao app. Todo acesso ocorre na fila `editor`.
 final class ShellServer {
+    static let socketName = "joystick-ai-barra.sock"
+
     private let socket: LineSocket
     private var markerPath: String { (socket.path as NSString).deletingLastPathComponent + "/joystick-ai.ativo" }
 
@@ -22,7 +24,7 @@ final class ShellServer {
         self.input = input
         self.store = store
         self.controller = controller
-        socket = LineSocket(name: "joystick-ai-barra.sock", queue: queue)
+        socket = LineSocket(name: Self.socketName, queue: queue)
     }
 
     func start() {

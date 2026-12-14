@@ -41,6 +41,9 @@ enum Hyprland {
             process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
             process.arguments = ["systemd-run", "--user", "--collect", "--quiet",
                                  FileManager.default.homeDirectoryForCurrentUser.path + "/.local/bin/joystick-ai-editor"]
+            // No servidor MCP, a entrada e a saída são a conversa com a IA.
+            process.standardInput = FileHandle.nullDevice
+            process.standardOutput = FileHandle.nullDevice
             do { try process.run(); process.waitUntilExit() } catch { warn("não foi possível abrir o editor de atalhos") }
         }
     }

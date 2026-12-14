@@ -42,11 +42,12 @@ final class ConfigStore {
         }
     }
 
-    /// Observa a pasta, e não o arquivo, porque os editores gravam trocando o arquivo por outro. Sem a pasta, espera a
-    /// primeira gravação, que a cria.
+    /// Observa a pasta, e não o arquivo, porque os editores gravam trocando o arquivo por outro. Cria a pasta,
+    /// para perceber também o primeiro arquivo, que pode vir da IA.
     func watch() {
         guard watcher == nil else { return }
         let folder = ConfigWriter.resolveLinks(url).deletingLastPathComponent().path
+        try? FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
         let fd = inotify_init1(Int32(IN_NONBLOCK) | Int32(IN_CLOEXEC))
         guard fd >= 0 else { return }
         guard inotify_add_watch(fd, folder, UInt32(IN_CLOSE_WRITE) | UInt32(IN_MOVED_TO)) >= 0 else { close(fd); return }

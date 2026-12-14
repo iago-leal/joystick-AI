@@ -5,6 +5,8 @@ import JoystickCore
 func say(_ text: String) { FileHandle.standardOutput.write(Data((text + "\n").utf8)) }
 func warn(_ text: String) { FileHandle.standardError.write(Data(("aviso: " + text + "\n").utf8)) }
 
+if CommandLine.arguments.dropFirst().first == "mcp" { McpCommand.run() }
+
 let config = ConfigLoader.load(from: ConfigLoader.defaultURL, defaults: OmarchyDefaults.document)
 if config.status == .invalidJSON { warn("config.json inválido; valem os padrões") }
 for issue in config.shortcutIssues where issue.rule != .syntax {

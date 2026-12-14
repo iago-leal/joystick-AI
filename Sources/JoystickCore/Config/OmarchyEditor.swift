@@ -185,11 +185,31 @@ public final class OmarchyEditor {
         self.invalid = invalid
         invalidHidden = false
         guard invalid == nil, current != self.current else { return }
+        let before = self.current.shortcuts
         self.current = current
         if draft.isDirty {
             conflict = .externalChange
         } else {
             rebase(keepChanges: false)
+            selectChange(from: before)
+        }
+    }
+
+    /// Mostra o primeiro botão que mudou por fora, para quem pediu a mudança à IA a ver na figura.
+    private func selectChange(from before: ShortcutConfig) {
+        let now = current.shortcuts
+        if let changed = ButtonID.allCases.first(where: { before.modifiers[$0] != now.modifiers[$0] }) {
+            layer = nil
+            button = changed
+            return
+        }
+        for candidate in draft.layers {
+            let (old, new) = (before.layers[candidate] ?? [:], now.layers[candidate] ?? [:])
+            if let changed = ButtonID.allCases.first(where: { old[$0] != new[$0] }) {
+                layer = candidate
+                button = changed
+                return
+            }
         }
     }
 
