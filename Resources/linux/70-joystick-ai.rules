@@ -1,0 +1,2 @@
+# Deixa o usuário da sessão local criar o mouse e o teclado virtuais do joystick-AI.
+KERNEL=="uinput", SUBSYSTEM=="misc", OPTIONS+="static_node=uinput", TAG+="uaccess"

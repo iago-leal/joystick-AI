@@ -12,10 +12,10 @@ let testLinkerFlags: [LinkerSetting] = hasCLTTesting
                      "-Xlinker", "-rpath", "-Xlinker", cltDeveloperLib])]
     : []
 
-// O app depende de AppKit, GameController e IOKit; fora do macOS ficam só o núcleo, os testes e o poc-tools.
+// O app depende de AppKit, GameController e IOKit; no Linux entra o app do Omarchy, sobre evdev e uinput.
 #if os(macOS)
-let macOSProducts: [Product] = [.executable(name: "JoystickAIPoC", targets: ["JoystickAIPoC"])]
-let macOSTargets: [Target] = [
+let platformProducts: [Product] = [.executable(name: "JoystickAIPoC", targets: ["JoystickAIPoC"])]
+let platformTargets: [Target] = [
     // App agente com os adaptadores de plataforma; modo Swift 5, isolamento por filas explícitas (D-22).
     .executableTarget(
         name: "JoystickAIPoC",
@@ -24,8 +24,16 @@ let macOSTargets: [Target] = [
     ),
 ]
 #else
-let macOSProducts: [Product] = []
-let macOSTargets: [Target] = []
+let platformProducts: [Product] = [.executable(name: "joystick-ai", targets: ["JoystickOmarchy"])]
+let platformTargets: [Target] = [
+    .target(name: "CLinuxInput"),
+    // Mesma disciplina do app do macOS: modo Swift 5, isolamento pela fila `input`.
+    .executableTarget(
+        name: "JoystickOmarchy",
+        dependencies: ["JoystickCore", "CLinuxInput"],
+        swiftSettings: [.swiftLanguageMode(.v5)]
+    ),
+]
 #endif
 
 let package = Package(
@@ -34,7 +42,7 @@ let package = Package(
     products: [
         .library(name: "JoystickCore", targets: ["JoystickCore"]),
         .executable(name: "poc-tools", targets: ["poc-tools"]),
-    ] + macOSProducts,
+    ] + platformProducts,
     targets: [
         // Lógica pura e testável, só Foundation (D-03).
         .target(
@@ -53,5 +61,5 @@ let package = Package(
             swiftSettings: [.swiftLanguageMode(.v6)] + testSwiftFlags,
             linkerSettings: testLinkerFlags
         ),
-    ] + macOSTargets
+    ] + platformTargets
 )

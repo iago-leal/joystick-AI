@@ -1,0 +1,42 @@
+import Foundation
+import Glibc
+import JoystickCore
+
+func say(_ text: String) { FileHandle.standardOutput.write(Data((text + "\n").utf8)) }
+func warn(_ text: String) { FileHandle.standardError.write(Data(("aviso: " + text + "\n").utf8)) }
+
+let config = ConfigLoader.load(from: ConfigLoader.defaultURL)
+if config.status == .invalidJSON { warn("config.json inválido; valem os padrões") }
+
+let queue = DispatchQueue(label: "input", qos: .userInteractive)
+let pointer: VirtualPointer
+do {
+    pointer = try VirtualPointer()
+} catch {
+    warn("sem acesso a /dev/uinput (\(error.localizedDescription)); rode scripts/linux/liberar-uinput.sh")
+    exit(1)
+}
+Hyprland.disableAcceleration(of: VirtualPointer.name)
+
+let controller = PointerController(queue: queue, pointer: pointer, settings: config.settings)
+let monitor = GamepadMonitor(queue: queue)
+monitor.onFound = { gamepad in
+    let path = gamepad.path
+    controller.attach(gamepad) { monitor.forget(path) }
+}
+
+let signals = [SIGTERM, SIGINT, SIGHUP].map { number in
+    signal(number, SIG_IGN)
+    let source = DispatchSource.makeSignalSource(signal: number, queue: queue)
+    source.setEventHandler {
+        controller.releaseAll()
+        pointer.close()
+        exit(0)
+    }
+    source.resume()
+    return source
+}
+
+queue.async { monitor.start() }
+say("joystick-ai pronto; aguardando o controle")
+dispatchMain()
