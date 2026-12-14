@@ -26,7 +26,8 @@ import Testing
         #expect(action(.triangle) == .chord(KeyChord(KeyChord.space), repeats: false))
         #expect(action(.triangle, .l1) == .chord(KeyChord(KeyChord.tab, [.shift]), repeats: false))
         #expect(action(.r3) == .chord(KeyChord(KeyChord.space, [.option]), repeats: false))
-        #expect(action(.create) == .chord(KeyChord(KeyChord.space, [.command]), repeats: false))
+        #expect(action(.options) == .chord(KeyChord(KeyChord.space, [.command]), repeats: false))
+        #expect(OmarchyDefaults.config.isModifier(.create) && !OmarchyDefaults.config.isModifier(.options))
         #expect(action(.ps) == .openPalette)
         #expect(action(.cross, .l1) == .text("CONTINUAR", pressEnter: true))
         #expect(action(.dpadRight, .l2) == .chord(KeyChord(KeyChord.tab, [.command]), repeats: false))
@@ -34,8 +35,8 @@ import Testing
         #expect(action(.dpadUp, .l2) == .systemShortcut(.missionControl))
         #expect(OmarchyDefaults.action(for: .applicationWindows) == .openConsole)
         #expect(OmarchyDefaults.action(for: .missionControl) == .closeConsole)
-        #expect(action(.dpadLeft, .options) == .chord(KeyChord(KeyChord.tab, [.option, .shift]), repeats: false))
-        #expect(action(.cross, .options) == TriggerAction.none)
+        #expect(action(.dpadLeft, .create) == .chord(KeyChord(KeyChord.tab, [.option, .shift]), repeats: false))
+        #expect(action(.cross, .create) == TriggerAction.none)
     }
 
     @Test func padroesDoSistemaValemSemArquivoSemSecaoEComErro() {

@@ -2,9 +2,12 @@ import Foundation
 
 /// Mapeamento padrão no Omarchy: o do macOS (`ShortcutDefaults`) com os atalhos próprios do sistema trocados pelos do
 /// Hyprland. `command` é a tecla Super e `option` é a Alt.
+///
+/// Create e Options trocam de papel em relação ao Mac: Options (o + do GameSir) abre o menu do Omarchy, e Create (o −)
+/// é o modificador.
 public enum OmarchyDefaults {
     public static let config = ShortcutConfig(
-        modifiers: [.l1: [], .l2: [], .options: []],
+        modifiers: [.l1: [], .l2: [], .create: []],
         layers: [
             nil: baseLayer,
             .l1: ShortcutDefaults.config.layers[.l1] ?? [:],
@@ -15,7 +18,7 @@ public enum OmarchyDefaults {
                 .dpadDown: .systemShortcut(.applicationWindows),
                 .triangle: chord(KeyChord.tab, [.option]),
             ],
-            .options: optionsLayer,
+            .create: createLayer,
         ]
     )
 
@@ -45,14 +48,18 @@ public enum OmarchyDefaults {
         var layer = ShortcutDefaults.config.layers[nil] ?? [:]
         layer[.triangle] = chord(KeyChord.space, [])
         // Menu do Omarchy.
-        layer[.create] = chord(KeyChord.space, [.command])
+        layer[.options] = chord(KeyChord.space, [.command])
+        layer[.create] = nil
         // Começa e encerra o ditado do Superwhisper.
         layer[.r3] = chord(KeyChord.space, [.option])
         return layer
     }
 
-    private static var optionsLayer: [ButtonID: TriggerAction] {
+    private static var createLayer: [ButtonID: TriggerAction] {
         var layer = ShortcutDefaults.config.layers[.options] ?? [:]
+        // Sem efeito com − segurado, como o Create na camada Options do Mac; modificador não pode ter ação.
+        layer[.options] = TriggerAction.none
+        layer[.create] = nil
         layer[.dpadRight] = chord(KeyChord.tab, [.option])
         layer[.dpadLeft] = chord(KeyChord.tab, [.option, .shift])
         return layer
