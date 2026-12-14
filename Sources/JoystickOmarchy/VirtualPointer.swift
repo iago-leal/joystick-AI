@@ -1,6 +1,5 @@
 import CLinuxInput
 import Foundation
-import Glibc
 import JoystickCore
 
 /// Mouse virtual por `uinput`, no lugar do `EventInjector` e do `ScrollInjector` do macOS.
@@ -12,15 +11,14 @@ final class VirtualPointer {
     private static let hiResPerPixel: Int32 = 2
     private static let hiResPerDetent: Int32 = 120
 
-    private let fd: Int32
+    private let device: UInputDevice
     private var wheelRest: (vertical: Int32, horizontal: Int32) = (0, 0)
 
     init() throws {
-        fd = jl_pointer_create(Self.name)
-        guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: -fd) ?? .EIO) }
+        device = try UInputDevice(jl_pointer_create(Self.name))
     }
 
-    func close() { jl_pointer_destroy(fd) }
+    func close() { device.close() }
 
     func move(by delta: PointDelta) {
         write([(EV_REL, REL_X, Int32(delta.dx)), (EV_REL, REL_Y, Int32(delta.dy))])
@@ -51,12 +49,6 @@ final class VirtualPointer {
     func resetScroll() { wheelRest = (0, 0) }
 
     private func write(_ events: [(type: Int32, code: Int32, value: Int32)]) {
-        var batch = events.filter { $0.type != EV_REL || $0.value != 0 }.map {
-            input_event(time: timeval(), type: UInt16($0.type), code: UInt16($0.code), value: $0.value)
-        }
-        guard !batch.isEmpty else { return }
-        batch.append(input_event(time: timeval(), type: UInt16(EV_SYN), code: UInt16(SYN_REPORT), value: 0))
-        let size = batch.count * MemoryLayout<input_event>.stride
-        if Glibc.write(fd, &batch, size) != size { warn("falha ao escrever no mouse virtual: \(String(cString: strerror(errno)))") }
+        device.write(events.filter { $0.type != EV_REL || $0.value != 0 })
     }
 }

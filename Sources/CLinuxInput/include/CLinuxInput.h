@@ -4,6 +4,7 @@
 #ifdef __linux__
 #include <linux/input.h>
 #include <stdbool.h>
+#include <stdint.h>
 
 /// Identidade, relógio monotônico e capacidade de gamepad. Devolve false se não for um controle.
 bool jl_gamepad_open(int fd, struct input_id *id, char *name, int name_size);
@@ -13,6 +14,8 @@ bool jl_abs_info(int fd, int code, struct input_absinfo *info);
 int jl_key_state(int fd, int code);
 /// Mouse virtual relativo com rolagem de alta resolução; devolve o descritor ou -errno.
 int jl_pointer_create(const char *name);
-void jl_pointer_destroy(int fd);
+/// Teclado virtual com as teclas pedidas; devolve o descritor ou -errno.
+int jl_keyboard_create(const char *name, const uint16_t *keys, int count);
+void jl_device_destroy(int fd);
 #endif
 #endif

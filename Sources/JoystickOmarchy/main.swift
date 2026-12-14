@@ -5,20 +5,26 @@ import JoystickCore
 func say(_ text: String) { FileHandle.standardOutput.write(Data((text + "\n").utf8)) }
 func warn(_ text: String) { FileHandle.standardError.write(Data(("aviso: " + text + "\n").utf8)) }
 
-let config = ConfigLoader.load(from: ConfigLoader.defaultURL)
+let config = ConfigLoader.load(from: ConfigLoader.defaultURL, defaults: OmarchyDefaults.document)
 if config.status == .invalidJSON { warn("config.json inválido; valem os padrões") }
+for issue in config.shortcutIssues where issue.rule != .syntax {
+    warn("atalhos recusados, valem os padrões: \(issue.path) (\(issue.rule.rawValue))" + (issue.line.map { ", linha \($0)" } ?? ""))
+}
 
 let queue = DispatchQueue(label: "input", qos: .userInteractive)
 let pointer: VirtualPointer
+let keyboard: VirtualKeyboard
 do {
     pointer = try VirtualPointer()
+    keyboard = try VirtualKeyboard()
 } catch {
     warn("sem acesso a /dev/uinput (\(error.localizedDescription)); rode scripts/linux/liberar-uinput.sh")
     exit(1)
 }
-Hyprland.disableAcceleration(of: VirtualPointer.name)
+Hyprland.configureDevices()
 
-let controller = PointerController(queue: queue, pointer: pointer, settings: config.settings)
+let shortcuts = ShortcutRunner(queue: queue, keyboard: keyboard, config: config.shortcuts.shortcuts)
+let controller = ControllerRouter(queue: queue, pointer: pointer, shortcuts: shortcuts, settings: config.settings)
 let monitor = GamepadMonitor(queue: queue)
 monitor.onFound = { gamepad in
     let path = gamepad.path
@@ -31,6 +37,7 @@ let signals = [SIGTERM, SIGINT, SIGHUP].map { number in
     source.setEventHandler {
         controller.releaseAll()
         pointer.close()
+        keyboard.close()
         exit(0)
     }
     source.resume()

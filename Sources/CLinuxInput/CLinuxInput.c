@@ -34,15 +34,8 @@ int jl_key_state(int fd, int code) {
     return (bits[code / 8] >> (code % 8)) & 1;
 }
 
-int jl_pointer_create(const char *name) {
-    int fd = open("/dev/uinput", O_WRONLY | O_NONBLOCK | O_CLOEXEC);
-    if (fd < 0) return -errno;
-    const int keys[] = {BTN_LEFT, BTN_RIGHT, BTN_MIDDLE};
-    const int rels[] = {REL_X, REL_Y, REL_WHEEL, REL_HWHEEL, REL_WHEEL_HI_RES, REL_HWHEEL_HI_RES};
-    int failed = ioctl(fd, UI_SET_EVBIT, EV_KEY) < 0 || ioctl(fd, UI_SET_EVBIT, EV_REL) < 0;
-    for (unsigned i = 0; i < sizeof(keys) / sizeof(*keys); i++) failed |= ioctl(fd, UI_SET_KEYBIT, keys[i]) < 0;
-    for (unsigned i = 0; i < sizeof(rels) / sizeof(*rels); i++) failed |= ioctl(fd, UI_SET_RELBIT, rels[i]) < 0;
-    struct uinput_setup setup = {.id = {.bustype = BUS_VIRTUAL, .vendor = 0x4A4F, .product = 0x5953, .version = 1}};
+static int finish_device(int fd, const char *name, int product, int failed) {
+    struct uinput_setup setup = {.id = {.bustype = BUS_VIRTUAL, .vendor = 0x4A4F, .product = product, .version = 1}};
     strncpy(setup.name, name, UINPUT_MAX_NAME_SIZE - 1);
     failed |= ioctl(fd, UI_DEV_SETUP, &setup) < 0 || ioctl(fd, UI_DEV_CREATE) < 0;
     if (failed) {
@@ -53,7 +46,26 @@ int jl_pointer_create(const char *name) {
     return fd;
 }
 
-void jl_pointer_destroy(int fd) {
+int jl_pointer_create(const char *name) {
+    int fd = open("/dev/uinput", O_WRONLY | O_NONBLOCK | O_CLOEXEC);
+    if (fd < 0) return -errno;
+    const int keys[] = {BTN_LEFT, BTN_RIGHT, BTN_MIDDLE};
+    const int rels[] = {REL_X, REL_Y, REL_WHEEL, REL_HWHEEL, REL_WHEEL_HI_RES, REL_HWHEEL_HI_RES};
+    int failed = ioctl(fd, UI_SET_EVBIT, EV_KEY) < 0 || ioctl(fd, UI_SET_EVBIT, EV_REL) < 0;
+    for (unsigned i = 0; i < sizeof(keys) / sizeof(*keys); i++) failed |= ioctl(fd, UI_SET_KEYBIT, keys[i]) < 0;
+    for (unsigned i = 0; i < sizeof(rels) / sizeof(*rels); i++) failed |= ioctl(fd, UI_SET_RELBIT, rels[i]) < 0;
+    return finish_device(fd, name, 0x5953, failed);
+}
+
+int jl_keyboard_create(const char *name, const uint16_t *keys, int count) {
+    int fd = open("/dev/uinput", O_WRONLY | O_NONBLOCK | O_CLOEXEC);
+    if (fd < 0) return -errno;
+    int failed = ioctl(fd, UI_SET_EVBIT, EV_KEY) < 0;
+    for (int i = 0; i < count; i++) failed |= ioctl(fd, UI_SET_KEYBIT, (int)keys[i]) < 0;
+    return finish_device(fd, name, 0x5954, failed);
+}
+
+void jl_device_destroy(int fd) {
     ioctl(fd, UI_DEV_DESTROY);
     close(fd);
 }

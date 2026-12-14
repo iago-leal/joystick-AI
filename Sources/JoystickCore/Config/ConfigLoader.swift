@@ -47,42 +47,45 @@ public enum ConfigLoader {
         FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".config/joystick-ai/config.json")
     }
 
-    public static func load(from url: URL, fileManager: FileManager = .default) -> ConfigLoadResult {
+    /// `defaults` são os atalhos e a paleta que valem na ausência do arquivo, da seção ou de uma leitura aceita; cada
+    /// sistema tem os seus.
+    public static func load(from url: URL, fileManager: FileManager = .default,
+                            defaults: ShortcutsDocument = ShortcutDefaults.document) -> ConfigLoadResult {
         var isDirectory: ObjCBool = false
         guard fileManager.fileExists(atPath: url.path, isDirectory: &isDirectory) else {
             return ConfigLoadResult(settings: PointerSettings(), status: .defaults, reason: "file_missing", issues: [],
-                                    shortcutsReason: .fileMissing)
+                                    shortcuts: defaults, shortcutsReason: .fileMissing)
         }
         guard !isDirectory.boolValue else {
-            return unreadable("\(url.path) é um diretório, não um arquivo")
+            return unreadable("\(url.path) é um diretório, não um arquivo", defaults: defaults)
         }
         if let size = (try? fileManager.attributesOfItem(atPath: url.path))?[.size] as? NSNumber, size.intValue > maxBytes {
-            return unreadable("\(url.path) tem \(size.intValue) bytes, acima do limite de \(maxBytes)")
+            return unreadable("\(url.path) tem \(size.intValue) bytes, acima do limite de \(maxBytes)", defaults: defaults)
         }
         do {
             let data = try Data(contentsOf: url)
             guard data.count <= maxBytes else {
-                return unreadable("\(url.path) tem \(data.count) bytes, acima do limite de \(maxBytes)")
+                return unreadable("\(url.path) tem \(data.count) bytes, acima do limite de \(maxBytes)", defaults: defaults)
             }
-            return parse(data: data)
+            return parse(data: data, defaults: defaults)
         } catch {
-            return unreadable(error.localizedDescription)
+            return unreadable(error.localizedDescription, defaults: defaults)
         }
     }
 
-    public static func parse(data: Data) -> ConfigLoadResult {
+    public static func parse(data: Data, defaults: ShortcutsDocument = ShortcutDefaults.document) -> ConfigLoadResult {
         let root: JSONValue
         do {
             root = try JSONDecoder().decode(JSONValue.self, from: data)
         } catch {
             let (line, message) = describe(error, data: data)
             return ConfigLoadResult(settings: PointerSettings(), status: .invalidJSON, reason: nil, issues: [.invalidJSON(line: line, message: message)],
-                                    shortcutIssues: [ShortcutIssue(path: "", rule: .syntax, line: line)], data: data)
+                                    shortcuts: defaults, shortcutIssues: [ShortcutIssue(path: "", rule: .syntax, line: line)], data: data)
         }
         guard case .object(let fields) = root else {
             return ConfigLoadResult(settings: PointerSettings(), status: .invalidJSON, reason: nil,
                                     issues: [.invalidJSON(line: nil, message: "a raiz do arquivo não é um objeto JSON")],
-                                    shortcutIssues: [ShortcutIssue(path: "", rule: .wrongType, line: 1)], data: data)
+                                    shortcuts: defaults, shortcutIssues: [ShortcutIssue(path: "", rule: .wrongType, line: 1)], data: data)
         }
 
         var result: ConfigLoadResult
@@ -93,8 +96,9 @@ public enum ConfigLoader {
             result = ConfigLoadResult(settings: PointerSettings(), status: .defaults, reason: "section_missing", issues: [])
         }
         result.data = data
+        result.shortcuts = defaults
 
-        switch ShortcutConfigValidation.decode(root: root) {
+        switch ShortcutConfigValidation.decode(root: root, defaults: defaults) {
         case .success(let document):
             let sections = ShortcutConfigValidation.sections(in: root)
             let present = sections.shortcuts || sections.palette
@@ -163,8 +167,8 @@ public enum ConfigLoader {
         return prefix.reduce(1) { $1 == 0x0A ? $0 + 1 : $0 }
     }
 
-    private static func unreadable(_ message: String) -> ConfigLoadResult {
+    private static func unreadable(_ message: String, defaults: ShortcutsDocument) -> ConfigLoadResult {
         ConfigLoadResult(settings: PointerSettings(), status: .defaults, reason: nil, issues: [.unreadable(message: message)],
-                         shortcutIssues: [ShortcutIssue(path: "", rule: .unreadable)])
+                         shortcuts: defaults, shortcutIssues: [ShortcutIssue(path: "", rule: .unreadable)])
     }
 }

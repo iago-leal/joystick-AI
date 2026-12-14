@@ -1,14 +1,18 @@
 import Foundation
 import JoystickCore
 
-/// Liga os controles ao mouse virtual: movimento e rolagem a 120 Hz e cliques, com as regras do `JoystickCore`.
+/// Liga os controles ao mouse e ao teclado virtuais: movimento e rolagem a 120 Hz, cliques e atalhos, com as regras
+/// do `JoystickCore`.
 ///
 /// Todo acesso ocorre na fila `input`.
-final class PointerController {
+final class ControllerRouter {
     private let queue: DispatchQueue
     private let pointer: VirtualPointer
+    private let shortcuts: ShortcutRunner
     private let settings: PointerSettings
     private var registry = ActiveControllerRegistry<ObjectIdentifier>()
+    /// Filtro de rajadas do DualShock 4 (`BUG-20260922-33HN`), por controle.
+    private var debouncers: [ObjectIdentifier: ButtonDebouncer] = [:]
     private var gamepads: [ObjectIdentifier: Gamepad] = [:]
     private var engine: PointerMotionEngine
     private var scroll: ScrollMapper
@@ -22,9 +26,10 @@ final class PointerController {
     /// O duplo clique é reconhecido pelos aplicativos no Linux; a posição só alimenta a contagem do núcleo.
     private static let anyPoint = ScreenPoint(x: 0, y: 0)
 
-    init(queue: DispatchQueue, pointer: VirtualPointer, settings: PointerSettings) {
+    init(queue: DispatchQueue, pointer: VirtualPointer, shortcuts: ShortcutRunner, settings: PointerSettings) {
         self.queue = queue
         self.pointer = pointer
+        self.shortcuts = shortcuts
         self.settings = settings
         engine = PointerMotionEngine(settings: settings)
         scroll = ScrollMapper(unit: .pixel, settings: settings)
@@ -34,6 +39,7 @@ final class PointerController {
     func attach(_ gamepad: Gamepad, onGone: @escaping () -> Void) {
         let key = ObjectIdentifier(gamepad)
         gamepads[key] = gamepad
+        if gamepad.info.model == .dualShock4 { debouncers[key] = ButtonDebouncer() }
         _ = registry.connect(key: key, info: gamepad.info, accepted: true)
         say("conectado: \(gamepad.info.name) (\(gamepad.info.model.rawValue), \(gamepad.info.connection.rawValue))"
             + (registry.isActive(key) ? "" : ", na fila"))
@@ -46,6 +52,7 @@ final class PointerController {
 
     /// Solta tudo e para; usado na desconexão do controle ativo e no encerramento.
     func releaseAll() {
+        shortcuts.releaseAll()
         clicks.releaseAll().forEach(pointer.post)
         _ = engine.setLeftStick(x: 0, y: 0, pressed: [])
         _ = engine.setRightStick(x: 0, y: 0)
@@ -59,16 +66,16 @@ final class PointerController {
         let outcome = registry.disconnect(key: key)
         if outcome.wasActive { releaseAll() }
         gamepads[key] = nil
+        debouncers[key] = nil
         say("desconectado: \(outcome.removed?.name ?? "controle")" + (outcome.promoted.map { "; ativo: \($0.name)" } ?? ""))
     }
 
     private func handle(_ change: Gamepad.Change, from key: ObjectIdentifier, time: UInt64) {
         switch change {
         case .button(let button, let pressed):
-            guard pressed ? registry.press(button, from: key) : registry.release(button, from: key) else { return }
-            let action = pressed ? clicks.press(button, at: Self.anyPoint, timeNs: time)
-                : clicks.release(button, at: Self.anyPoint, timeNs: time)
-            if let action { pointer.post(action) }
+            if let model = registry.info(for: key)?.model, ButtonDebouncer.applies(to: button, model: model),
+               !debounce(button, pressed: pressed, from: key, time: time) { return }
+            deliver(button, pressed: pressed, from: key, time: time)
         case .leftStick(let x, let y):
             guard registry.isActive(key) else { return }
             let stick = Normalization.stick(x: x, y: y, deadzone: settings.deadzone)
@@ -85,6 +92,27 @@ final class PointerController {
             }
             apply(out)
         }
+    }
+
+    private func deliver(_ button: ButtonID, pressed: Bool, from key: ObjectIdentifier, time: UInt64) {
+        guard pressed ? registry.press(button, from: key) : registry.release(button, from: key) else { return }
+        let action = pressed ? clicks.press(button, at: Self.anyPoint, timeNs: time)
+            : clicks.release(button, at: Self.anyPoint, timeNs: time)
+        if let action { pointer.post(action) }
+        shortcuts.handle(button, pressed: pressed)
+    }
+
+    /// Devolve `true` quando a borda deve ser entregue agora; o soltar fica retido até a janela vencer.
+    private func debounce(_ button: ButtonID, pressed: Bool, from key: ObjectIdentifier, time: UInt64) -> Bool {
+        if pressed { return debouncers[key]?.press(button, at: time) ?? true }
+        guard debouncers[key]?.release(button, at: time) == true else { return false }
+        // A folga de 5 ms garante que o relógio já tenha vencido a janela.
+        queue.asyncAfter(deadline: .now() + .nanoseconds(Int(ButtonDebouncer.windowNs) + 5_000_000)) { [weak self] in
+            let now = MonotonicClock.nowNs()
+            guard let self, self.debouncers[key]?.flush(button, at: now) == true else { return }
+            self.deliver(button, pressed: false, from: key, time: now)
+        }
+        return false
     }
 
     private func apply(_ out: MotionOutput) {

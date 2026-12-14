@@ -113,10 +113,10 @@ extension ShortcutConfigValidation {
     }
 
     /// Decodifica e valida as duas seções; qualquer erro em uma delas recusa ambas (RN-08).
-    public static func decode(root: JSONValue) -> Result<ShortcutsDocument, ShortcutIssues> {
+    public static func decode(root: JSONValue, defaults: ShortcutsDocument = ShortcutDefaults.document) -> Result<ShortcutsDocument, ShortcutIssues> {
         var decoder = SectionDecoder()
-        let shortcuts = root["shortcuts"].map { decoder.shortcuts($0) } ?? ShortcutDefaults.config
-        let palette = root["palette"].map { decoder.palette($0) } ?? PaletteDefaults.items
+        let shortcuts = root["shortcuts"].map { decoder.shortcuts($0) } ?? defaults.shortcuts
+        let palette = root["palette"].map { decoder.palette($0) } ?? defaults.palette
         // Cada seção decodificada passa pelas regras semânticas, para que a recusa liste os problemas das duas.
         var issues = decoder.issues
         issues += shortcuts.map { validate($0) } ?? []

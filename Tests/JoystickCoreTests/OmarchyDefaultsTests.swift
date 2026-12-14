@@ -1,0 +1,43 @@
+import Foundation
+import Testing
+@testable import JoystickCore
+
+@Suite struct OmarchyDefaultsTests {
+    @Test func todaTeclaDoCatalogoTemCodigoUnicoNoLinux() {
+        let codes = KeyCatalog.entries.map { LinuxKeyCodes.code(forMacKey: $0.keyCode) }
+        #expect(codes.allSatisfy { $0 != nil })
+        #expect(Set(LinuxKeyCodes.all).count == KeyCatalog.entries.count + KeyModifier.allCases.count)
+        #expect(LinuxKeyCodes.all.count == KeyCatalog.entries.count + KeyModifier.allCases.count)
+    }
+
+    @Test func documentoValidoESemAtalhoDeSistemaDoMac() {
+        #expect(ShortcutConfigValidation.validate(OmarchyDefaults.document).isEmpty)
+        for action in OmarchyDefaults.config.layers.values.flatMap(\.values) {
+            #expect(action.type != .systemShortcut)
+        }
+    }
+
+    @Test func mapaCombinado() {
+        func action(_ button: ButtonID, _ layer: ButtonID? = nil) -> TriggerAction {
+            OmarchyDefaults.config.resolvedAction(for: button, in: layer).action
+        }
+        #expect(action(.cross) == .chord(KeyChord(KeyChord.returnKey), repeats: false))
+        #expect(action(.dpadUp) == .chord(KeyChord(KeyChord.upArrow), repeats: true))
+        #expect(action(.r3) == .chord(KeyChord(KeyChord.space, [.option]), repeats: false))
+        #expect(action(.create) == .chord(KeyChord(KeyChord.space, [.command]), repeats: false))
+        #expect(action(.ps) == .openPalette)
+        #expect(action(.cross, .l1) == .text("CONTINUAR", pressEnter: true))
+        #expect(action(.dpadRight, .l2) == .chord(KeyChord(KeyChord.tab, [.command]), repeats: false))
+        #expect(action(.dpadLeft, .options) == .chord(KeyChord(KeyChord.tab, [.option, .shift]), repeats: false))
+        #expect(action(.cross, .options) == TriggerAction.none)
+    }
+
+    @Test func padroesDoSistemaValemSemArquivoSemSecaoEComErro() {
+        let missing = ConfigLoader.load(from: URL(fileURLWithPath: "/nao/existe.json"), defaults: OmarchyDefaults.document)
+        #expect(missing.shortcuts == OmarchyDefaults.document)
+        for text in [#"{"pointer": {}}"#, "{", "[]", #"{"shortcuts": {"version": 9}}"#] {
+            let result = ConfigLoader.parse(data: Data(text.utf8), defaults: OmarchyDefaults.document)
+            #expect(result.shortcuts == OmarchyDefaults.document)
+        }
+    }
+}
