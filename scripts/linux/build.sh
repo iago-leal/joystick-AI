@@ -1,6 +1,11 @@
 #!/bin/sh
 # Compila o app do Omarchy e o instala em ~/.local/bin, com a janela do editor e a entrada no menu de aplicativos.
 set -eu
+# Substituído por https://github.com/iago-leal/omarchy-joystick-ai; instalar daqui sobrescreveria o app de lá.
+if [ "${1:-}" != "--mesmo-assim" ]; then
+    echo "este instalador foi substituído pelo repositório omarchy-joystick-ai; para usá-lo: $0 --mesmo-assim" >&2
+    exit 1
+fi
 DIR="$(cd "$(dirname "$0")" && pwd)"
 "$DIR/swift.sh" build -c release --product joystick-ai --static-swift-stdlib
 install -Dm755 "${XDG_CACHE_HOME:-$HOME/.cache}/joystick-ai/build/release/joystick-ai" "$HOME/.local/bin/joystick-ai"
