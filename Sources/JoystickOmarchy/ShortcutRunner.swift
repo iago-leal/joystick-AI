@@ -20,6 +20,9 @@ final class ShortcutRunner {
         mapper = ShortcutMapper(config: config)
     }
 
+    /// Modificadores segurados, pela configuração em vigor.
+    var heldModifiers: Set<ButtonID> { Set(mapper.modifierOrder) }
+
     func handle(_ button: ButtonID, pressed: Bool) {
         perform(pressed ? mapper.press(button) : mapper.release(button))
     }

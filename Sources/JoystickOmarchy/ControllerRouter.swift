@@ -132,7 +132,7 @@ final class ControllerRouter {
             palette.handle(button, pressed: pressed)
             return
         }
-        switch windowLayer.handle(button, pressed: pressed, timeNs: time) {
+        switch windowLayer.handle(button, pressed: pressed, timeNs: time, modifiers: shortcuts.heldModifiers) {
         case .pass: break
         case .consumed: return
         case .window(let action): return Hyprland.perform(action)

@@ -23,15 +23,31 @@ enum Hyprland {
         }
     }
 
-    /// Os mesmos comandos dos gestos de quatro dedos; ao mudar de workspace, a tela acompanha a janela.
+    /// Leva a janela ativa, sem abrir o scratchpad. As de outro workspace especial, como o console, ficam onde estão.
+    private static let sendToScratchpad = "local w = hl.get_active_window() "
+        + "if w ~= nil and w.workspace ~= nil and w.workspace.name:sub(1, 8) ~= \"special:\" then "
+        + "hl.dispatch(hl.dsp.window.move({ workspace = \"special:scratchpad\", follow = false })) end"
+
+    /// Traz ao workspace atual a última janela usada no scratchpad, que é a ativa quando ele está aberto.
+    private static let returnFromScratchpad = "local ws, last = hl.get_active_workspace(), nil "
+        + "if ws ~= nil and hl.get_workspace(\"special:scratchpad\") ~= nil then "
+        + "for _, w in ipairs(hl.get_workspace_windows(\"special:scratchpad\")) do "
+        + "if last == nil or w.focus_history_id < last.focus_history_id then last = w end end "
+        + "if last ~= nil then hl.dispatch(hl.dsp.window.move({ workspace = tostring(ws.id), "
+        + "window = \"address:\" .. last.address })) end end"
+
+    /// Os comandos da tela cheia e do workspace são os dos gestos de quatro dedos; ao mudar de workspace, a tela
+    /// acompanha a janela.
     static func perform(_ action: WindowLayer.Action) {
-        let call = switch action {
-        case .fullscreen: "fullscreen({ mode = \"fullscreen\", action = \"set\" })"
-        case .restore: "fullscreen({ mode = \"fullscreen\", action = \"unset\" })"
-        case .moveToLeftWorkspace: "move({ workspace = \"r-1\" })"
-        case .moveToRightWorkspace: "move({ workspace = \"r+1\" })"
+        let code = switch action {
+        case .fullscreen: "hl.dispatch(hl.dsp.window.fullscreen({ mode = \"fullscreen\", action = \"set\" }))"
+        case .restore: "hl.dispatch(hl.dsp.window.fullscreen({ mode = \"fullscreen\", action = \"unset\" }))"
+        case .moveToLeftWorkspace: "hl.dispatch(hl.dsp.window.move({ workspace = \"r-1\" }))"
+        case .moveToRightWorkspace: "hl.dispatch(hl.dsp.window.move({ workspace = \"r+1\" }))"
+        case .sendToScratchpad: sendToScratchpad
+        case .returnFromScratchpad: returnFromScratchpad
         }
-        queue.async { eval("hl.dispatch(hl.dsp.window.\(call))") }
+        queue.async { eval(code) }
     }
 
     /// Abre o editor fora do serviço, para ele continuar aberto se o app for desligado.
