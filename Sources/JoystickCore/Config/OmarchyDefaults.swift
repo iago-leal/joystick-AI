@@ -11,8 +11,8 @@ public enum OmarchyDefaults {
             .l2: [
                 .dpadLeft: chord(KeyChord.tab, [.command, .shift]),
                 .dpadRight: chord(KeyChord.tab, [.command]),
-                .dpadUp: chord(KeyChord.upArrow, [.command]),
-                .dpadDown: chord(KeyChord.downArrow, [.command]),
+                .dpadUp: .systemShortcut(.missionControl),
+                .dpadDown: .systemShortcut(.applicationWindows),
                 .triangle: chord(KeyChord.tab, [.option]),
             ],
             .options: optionsLayer,
@@ -21,14 +21,22 @@ public enum OmarchyDefaults {
 
     public static let document = ShortcutsDocument(shortcuts: config, palette: PaletteDefaults.items)
 
-    /// Equivalente dos atalhos de sistema do macOS, para um arquivo de configuração trazido do Mac; `nil` se não há.
-    public static func chord(for shortcut: SystemShortcut) -> KeyChord? {
+    /// O que um atalho de sistema faz no Omarchy.
+    public enum SystemAction: Equatable, Sendable {
+        case chord(KeyChord)
+        /// Console que desce do topo da tela, como o gesto de três dedos: abrir aberto ou recolher recolhido não faz nada.
+        case openConsole, closeConsole
+    }
+
+    /// Equivalente dos atalhos de sistema do macOS; `nil` se não há. Os dois do Mission Control, que no Mac ficam em
+    /// L2 com as setas verticais, viram o console nas mesmas posições.
+    public static func action(for shortcut: SystemShortcut) -> SystemAction? {
         switch shortcut {
-        case .nextWindow: KeyChord(KeyChord.tab, [.option])
-        case .missionControl: KeyChord(KeyChord.space, [.command])
-        case .applicationWindows: KeyChord(KeyChord.downArrow, [.command])
-        case .spaceLeft: KeyChord(KeyChord.tab, [.command, .shift])
-        case .spaceRight: KeyChord(KeyChord.tab, [.command])
+        case .nextWindow: .chord(KeyChord(KeyChord.tab, [.option]))
+        case .missionControl: .closeConsole
+        case .applicationWindows: .openConsole
+        case .spaceLeft: .chord(KeyChord(KeyChord.tab, [.command, .shift]))
+        case .spaceRight: .chord(KeyChord(KeyChord.tab, [.command]))
         case .accessibilityShortcut: nil
         }
     }

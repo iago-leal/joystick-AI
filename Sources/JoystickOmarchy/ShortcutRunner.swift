@@ -44,9 +44,14 @@ final class ShortcutRunner {
                 releaseAll()
                 onOpenPalette?()
             case .systemDown(let shortcut):
-                guard let chord = OmarchyDefaults.chord(for: shortcut) else { continue }
-                keyboard.chordDown(chord)
-                keyboard.chordUp(chord)
+                switch OmarchyDefaults.action(for: shortcut) {
+                case .chord(let chord)?:
+                    keyboard.chordDown(chord)
+                    keyboard.chordUp(chord)
+                case .openConsole?: Hyprland.setConsole(open: true)
+                case .closeConsole?: Hyprland.setConsole(open: false)
+                case nil: break
+                }
             case .systemUp: break
             }
         }

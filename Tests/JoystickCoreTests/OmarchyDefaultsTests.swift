@@ -10,10 +10,10 @@ import Testing
         #expect(LinuxKeyCodes.all.count == KeyCatalog.entries.count + KeyModifier.allCases.count)
     }
 
-    @Test func documentoValidoESemAtalhoDeSistemaDoMac() {
+    @Test func documentoValidoETodoAtalhoDeSistemaTemEquivalente() {
         #expect(ShortcutConfigValidation.validate(OmarchyDefaults.document).isEmpty)
         for action in OmarchyDefaults.config.layers.values.flatMap(\.values) {
-            #expect(action.type != .systemShortcut)
+            if case .systemShortcut(let shortcut) = action { #expect(OmarchyDefaults.action(for: shortcut) != nil) }
         }
     }
 
@@ -28,6 +28,10 @@ import Testing
         #expect(action(.ps) == .openPalette)
         #expect(action(.cross, .l1) == .text("CONTINUAR", pressEnter: true))
         #expect(action(.dpadRight, .l2) == .chord(KeyChord(KeyChord.tab, [.command]), repeats: false))
+        #expect(action(.dpadDown, .l2) == .systemShortcut(.applicationWindows))
+        #expect(action(.dpadUp, .l2) == .systemShortcut(.missionControl))
+        #expect(OmarchyDefaults.action(for: .applicationWindows) == .openConsole)
+        #expect(OmarchyDefaults.action(for: .missionControl) == .closeConsole)
         #expect(action(.dpadLeft, .options) == .chord(KeyChord(KeyChord.tab, [.option, .shift]), repeats: false))
         #expect(action(.cross, .options) == TriggerAction.none)
     }

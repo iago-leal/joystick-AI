@@ -12,6 +12,17 @@ enum Hyprland {
             + "repeat_rate = \(1000 / KeyRepeat.intervalMs) })")
     }
 
+    private static let queue = DispatchQueue(label: "hyprland")
+
+    /// Abre ou recolhe o console do Omarchy, só se ele ainda não estiver assim. Não bloqueia a fila `input`.
+    static func setConsole(open: Bool) {
+        queue.async {
+            eval("local ws = hl.get_active_special_workspace() "
+                + "if (ws ~= nil and ws.name == \"special:qconsole\") ~= \(open) then "
+                + "hl.dispatch(hl.dsp.workspace.toggle_special(\"qconsole\")) end")
+        }
+    }
+
     private static func eval(_ code: String) {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
@@ -21,7 +32,7 @@ enum Hyprland {
         do {
             try process.run()
             process.waitUntilExit()
-            if process.terminationStatus != 0 { warn("o Hyprland recusou um ajuste do mouse ou do teclado virtual") }
+            if process.terminationStatus != 0 { warn("o Hyprland recusou um comando do joystick-AI") }
         } catch {
             warn("hyprctl indisponível; o cursor fica com a aceleração do sistema e as teclas com a repetição dele")
         }
